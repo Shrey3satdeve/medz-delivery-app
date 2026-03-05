@@ -7,7 +7,6 @@ node_modules/
 .expo/
 dist/
 web-build/
-expo-env.d.ts
 
 # Native
 .kotlin/
@@ -32,6 +31,8 @@ yarn-error.*
 
 # local env files
 .env*.local
+.env
+.env.production
 
 # typescript
 *.tsbuildinfo
@@ -39,3 +40,12 @@ yarn-error.*
 # generated native folders
 /ios
 /android
+
+# Secrets — never commit
+google-services.json
+GoogleService-Info.plist
+
+# Build logs
+*.txt
+%ProgramData%/
+signing_report.txt

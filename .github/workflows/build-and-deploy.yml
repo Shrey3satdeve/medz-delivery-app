@@ -1,0 +1,123 @@
+name: Medz Delivery App — Build & Deploy
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'medz-delivery-app/**'
+  workflow_dispatch:
+    inputs:
+      profile:
+        description: 'EAS build profile'
+        required: true
+        default: 'preview'
+        type: choice
+        options:
+          - preview
+          - production
+
+jobs:
+  # ─────────────────────────────────────────
+  # JOB 1: Run unit tests & TypeScript check
+  # ─────────────────────────────────────────
+  test:
+    name: ✅ Tests & Type Check
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: 'medz-delivery-app'
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 18
+        uses: actions/setup-node@v4
+        with:
+          node-version: '18'
+          cache: 'npm'
+          cache-dependency-path: 'medz-delivery-app/package-lock.json'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: TypeScript check
+        run: npx tsc --noEmit
+
+      - name: Run unit tests
+        run: npx jest --ci --coverage --coverageReporters=text-summary
+
+  # ─────────────────────────────────────────
+  # JOB 2: EAS Build (Preview APK)
+  # ─────────────────────────────────────────
+  build-preview:
+    name: 🏗️ EAS Build (Preview APK)
+    runs-on: ubuntu-latest
+    needs: test
+    if: github.event_name == 'workflow_dispatch' && github.event.inputs.profile == 'preview'
+    defaults:
+      run:
+        working-directory: 'medz-delivery-app'
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 18
+        uses: actions/setup-node@v4
+        with:
+          node-version: '18'
+          cache: 'npm'
+          cache-dependency-path: 'medz-delivery-app/package-lock.json'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Setup EAS CLI
+        run: npm install -g eas-cli
+
+      - name: Build Preview APK via EAS
+        run: eas build --platform android --profile preview --non-interactive
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+
+  # ─────────────────────────────────────────
+  # JOB 3: EAS Build + Submit to Play Store
+  # ─────────────────────────────────────────
+  build-and-submit:
+    name: 🚀 EAS Build + Play Store Submit
+    runs-on: ubuntu-latest
+    needs: test
+    if: >
+      (github.event_name == 'push' && github.ref == 'refs/heads/main') ||
+      (github.event_name == 'workflow_dispatch' && github.event.inputs.profile == 'production')
+    defaults:
+      run:
+        working-directory: 'medz-delivery-app'
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 18
+        uses: actions/setup-node@v4
+        with:
+          node-version: '18'
+          cache: 'npm'
+          cache-dependency-path: 'medz-delivery-app/package-lock.json'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Setup EAS CLI
+        run: npm install -g eas-cli
+
+      - name: Build & Submit (AAB → Play Store)
+        run: eas build --platform android --profile production --non-interactive --auto-submit
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+
+      - name: Notify on success
+        if: success()
+        run: echo "✅ Medz Delivery App deployed to Play Store successfully!"
