@@ -1,4 +1,5 @@
 import firestore from '@react-native-firebase/firestore';
+import { requestPayoutOnServer } from './ProductionApi';
 
 export interface Wallet {
     riderId: string;
@@ -48,36 +49,14 @@ export const subscribeToTransactions = (riderId: string, onUpdate: (txs: Transac
 
 export const requestWithdrawal = async (riderId: string, amount: number, paymentDetails: any) => {
     if (amount <= 0) throw new Error("Invalid amount");
+    void riderId;
 
-    const batch = firestore().batch();
-    const withdrawalRef = firestore().collection('withdrawals').doc();
-    const walletRef = firestore().collection('wallets').doc(riderId);
-    const txRef = firestore().collection('transactions').doc();
-
-    const withdrawalData = {
-        riderId,
+    const result = await requestPayoutOnServer({
         amount,
-        paymentDetails,
-        status: 'pending',
-        requestedAt: firestore.FieldValue.serverTimestamp(),
-    };
-
-    batch.set(withdrawalRef, withdrawalData);
-
-    // Note: We don't deduct balance immediately. 
-    // Usually, we'd move it to a 'pending_withdrawal' field if we want to show it as "locked".
-    // For now, we'll just record the transaction as 'pending' debit.
-
-    batch.set(txRef, {
-        riderId,
-        amount: -amount,
-        type: 'debit',
-        reason: 'withdrawal_request',
-        withdrawalId: withdrawalRef.id,
-        status: 'pending',
-        timestamp: firestore.FieldValue.serverTimestamp()
+        upiId: paymentDetails?.upiId || paymentDetails?.upi || null,
+        bankAccount: paymentDetails?.accountNumber || paymentDetails?.bankAccount || null,
+        ifsc: paymentDetails?.ifscCode || paymentDetails?.ifsc || null,
+        accountHolderName: paymentDetails?.accountHolderName || null,
     });
-
-    await batch.commit();
-    return withdrawalRef.id;
+    return result.withdrawalId;
 };

@@ -1,13 +1,13 @@
 import React, { useState, useRef, useEffect } from 'react';
 import {
-    View, Text, StyleSheet, TouchableOpacity, TextInput,
+    View, Text, StyleSheet, TouchableOpacity, TextInput, Image,
     ActivityIndicator, Platform, KeyboardAvoidingView, ScrollView, Animated, Alert
 } from 'react-native';
 import auth from '@react-native-firebase/auth';
 import firestore from '@react-native-firebase/firestore';
 import { theme } from '../theme';
 import { useNavigation } from '@react-navigation/native';
-import { Bike, ShieldCheck, Phone, Mail, Lock, ArrowRight, Eye, EyeOff } from 'lucide-react-native';
+import { ShieldCheck, Phone, Mail, Lock, ArrowRight, Eye, EyeOff } from 'lucide-react-native';
 import { useLanguage } from '../services/LanguageContext';
 
 const GREEN = theme.colors.primary;
@@ -39,6 +39,9 @@ export const LoginScreen = () => {
     const [error, setError] = useState('');
     const btnScale = useRef(new Animated.Value(1)).current;
     const modeAnim = useRef(new Animated.Value(0)).current;
+
+    const demoEmail = 'medztester001@example.com';
+    const demoPassword = 'MedzTest123';
 
     useEffect(() => {
         let interval: any;
@@ -74,6 +77,7 @@ export const LoginScreen = () => {
             'auth/invalid-phone-number': 'Invalid phone number format.',
             'auth/user-disabled': 'This account has been disabled.',
             'auth/too-many-requests': 'Too many attempts. Try later.',
+            'auth/billing-not-enabled': 'Firebase billing is not enabled for this project. OTP cannot be sent yet.',
             'auth/invalid-verification-code': 'Incorrect OTP. Please try again.',
             'auth/network-request-failed': 'No internet connection.',
             'auth/session-expired': 'The OTP has expired. Please resend.',
@@ -149,6 +153,63 @@ export const LoginScreen = () => {
         }
     };
 
+    const handleDemoLogin = async () => {
+        if (!__DEV__) {
+            setError('Demo rider access is disabled in production builds.');
+            return;
+        }
+        setError('');
+        animBtn();
+        setLoading(true);
+        try {
+            let userCredential;
+            try {
+                userCredential = await auth().signInWithEmailAndPassword(demoEmail, demoPassword);
+            } catch (signInError: any) {
+                if (signInError?.code === 'auth/user-not-found' || signInError?.code === 'auth/wrong-password' || signInError?.code === 'auth/invalid-credential') {
+                    userCredential = await auth().createUserWithEmailAndPassword(demoEmail, demoPassword);
+                } else {
+                    throw signInError;
+                }
+            }
+
+            const user = userCredential.user;
+            await firestore().collection('partners').doc(user.uid).set({
+                name: 'Demo Rider',
+                phone: user.phoneNumber ?? '0000000000',
+                vehicleNumber: 'MH12AB1234',
+                licenseNumber: 'DL0420110001234',
+                dob: '1995-08-17',
+                emergencyContact: '9876543210',
+                city: 'Mumbai',
+                zone: 'Andheri',
+                shiftPreference: 'Flexible',
+                upiId: 'demo@upi',
+                vehicleType: 'Bike',
+                isOnline: false,
+                dutyMode: 'offline',
+                status: 'approved',
+                kycStatus: 'approved',
+                activeOrderId: null,
+                totalOrders: 128,
+                rating: 4.9,
+                demoProfile: true,
+                createdAt: firestore.FieldValue.serverTimestamp(),
+                updatedAt: firestore.FieldValue.serverTimestamp(),
+                lastSeen: firestore.FieldValue.serverTimestamp(),
+            }, { merge: true });
+
+            navigation.reset({
+                index: 0,
+                routes: [{ name: 'Main' }],
+            });
+        } catch (e: any) {
+            setError(getFirebaseError(e.code, e.message));
+        } finally {
+            setLoading(false);
+        }
+    };
+
     const indicatorLeft = modeAnim.interpolate({
         inputRange: [0, 1], outputRange: ['2%', '51%'],
     });
@@ -160,9 +221,7 @@ export const LoginScreen = () => {
                 {/* Brand */}
                 <View style={S.brand}>
                     <View style={S.brandCircle}>
-                        <View style={S.brandCircleInner}>
-                            <Bike size={52} color={GREEN} strokeWidth={1.5} />
-                        </View>
+                        <Image source={require('../../assets/icon.png')} style={S.brandLogo} resizeMode="contain" />
                     </View>
                     <Text style={S.brandName}>{t('brand_name')}</Text>
                     <Text style={S.brandTagline}>{t('brand_tagline')}</Text>
@@ -317,6 +376,17 @@ export const LoginScreen = () => {
                                 </TouchableOpacity>
                             </Animated.View>
 
+                            {__DEV__ && (
+                                <TouchableOpacity
+                                    style={S.demoBtn}
+                                    onPress={handleDemoLogin}
+                                    disabled={loading}
+                                    activeOpacity={0.9}
+                                >
+                                    <Text style={S.demoBtnText}>Skip login / Use Demo Rider</Text>
+                                </TouchableOpacity>
+                            )}
+
                             <View style={S.emailActions}>
                                 <TouchableOpacity onPress={() => { setIsSignUp(p => !p); setError(''); }}>
                                     <Text style={S.actionText}>
@@ -377,11 +447,7 @@ const S = StyleSheet.create({
         shadowColor: GREEN, shadowOffset: { width: 0, height: 8 },
         shadowOpacity: 0.2, shadowRadius: 20, elevation: 8,
     },
-    brandCircleInner: {
-        width: 92, height: 92, borderRadius: 46,
-        backgroundColor: '#dcfce7',
-        justifyContent: 'center', alignItems: 'center',
-    },
+    brandLogo: { width: 92, height: 92, borderRadius: 46 },
     brandName: { fontSize: 28, fontWeight: '900', color: DARK, letterSpacing: -0.5, marginBottom: 4 },
     brandTagline: { fontSize: 14, color: '#64748b', fontWeight: '600' },
 
@@ -448,6 +514,18 @@ const S = StyleSheet.create({
     },
     disabledBtn: { opacity: 0.6, backgroundColor: '#94a3b8' },
     btnText: { fontSize: 17, fontWeight: '900', color: '#fff' },
+    demoBtn: {
+        backgroundColor: '#F0FDF4',
+        borderColor: '#BBF7D0',
+        borderWidth: 1,
+        borderRadius: 18,
+        height: 54,
+        alignItems: 'center',
+        justifyContent: 'center',
+        marginTop: 4,
+        marginBottom: 6,
+    },
+    demoBtnText: { fontSize: 14, fontWeight: '900', color: GREEN },
 
     /* OTP / Email Actions */
     otpActions: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 10, paddingHorizontal: 4 },

@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { View, Text, StyleSheet, Modal, TouchableOpacity, Dimensions, Animated, Platform } from 'react-native';
 import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
 import { theme } from '../theme';
-import { Order } from '../services/OrderService';
+import { Order, getDeliveryPayout, getOrderTypeLabel } from '../services/OrderService';
 import { BellRing, MapPin, Package, IndianRupee, X, ArrowRight } from 'lucide-react-native';
 import { Audio } from 'expo-av';
 
@@ -117,8 +117,9 @@ export const IncomingOrderModal: React.FC<Props> = ({ visible, order, onAccept, 
                             <Text style={styles.statLabel}>PAYOUT</Text>
                             <View style={styles.statContent}>
                                 <IndianRupee size={14} color="#059669" strokeWidth={3} />
-                                <Text style={styles.statValue}>{order.total}</Text>
+                                <Text style={styles.statValue}>₹{getDeliveryPayout(order)}</Text>
                             </View>
+                            <Text style={styles.statHint}>Driver earning only</Text>
                         </View>
                         <View style={styles.vDivider} />
                         <View style={styles.statBox}>
@@ -126,11 +127,13 @@ export const IncomingOrderModal: React.FC<Props> = ({ visible, order, onAccept, 
                             <Text style={styles.statValue}>
                                 {distanceKm != null ? `${distanceKm.toFixed(1)} km` : '--'}
                             </Text>
+                            <Text style={styles.statHint}>Pickup travel</Text>
                         </View>
                         <View style={styles.vDivider} />
                         <View style={styles.statBox}>
                             <Text style={styles.statLabel}>ITEMS</Text>
                             <Text style={styles.statValue}>{order.items?.length || 0}</Text>
+                            <Text style={styles.statHint}>{getOrderTypeLabel(order)}</Text>
                         </View>
                     </View>
 
@@ -217,6 +220,7 @@ const styles = StyleSheet.create({
     statLabel: { fontSize: 10, fontWeight: '900', color: '#64748B', marginBottom: 6, letterSpacing: 0.5 },
     statContent: { flexDirection: 'row', alignItems: 'center', gap: 2 },
     statValue: { fontSize: 18, fontWeight: '900', color: theme.colors.text },
+    statHint: { fontSize: 10, fontWeight: '700', color: '#94a3b8', marginTop: 4 },
     vDivider: { width: 1, height: '60%', backgroundColor: '#E2E8F0', alignSelf: 'center' },
     routeBox: { marginBottom: 32, paddingHorizontal: 4 },
     routeItem: { flexDirection: 'row', alignItems: 'center', gap: 16 },

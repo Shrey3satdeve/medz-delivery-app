@@ -8,7 +8,7 @@ import * as Location from 'expo-location';
 import { theme } from '../theme';
 import {
     Order, subscribeToPendingOrders, acceptOrder,
-    getStoreLocation, DEFAULT_PICKUP_LOCATION, calculateDistance
+    getStoreLocation, DEFAULT_PICKUP_LOCATION, calculateDistance, getDeliveryPayout, getOrderTypeLabel, getRouteMetrics
 } from '../services/OrderService';
 import { useNavigation } from '@react-navigation/native';
 import auth from '@react-native-firebase/auth';
@@ -112,6 +112,8 @@ export const AvailableOrdersScreen = () => {
     const renderCard = ({ item, index }: { item: Order; index: number }) => {
         const dist = getDistance(item);
         const isProcessing = processingId === item.id;
+        const route = getRouteMetrics(item, driverLocation, storeLocation);
+        const payout = getDeliveryPayout(item);
 
         return (
             <View style={styles.card}>
@@ -126,7 +128,19 @@ export const AvailableOrdersScreen = () => {
                     </View>
                     <View style={styles.earningPill}>
                         <IndianRupee size={12} color="#fff" strokeWidth={2.5} />
-                        <Text style={styles.earningAmt}>{item.total}</Text>
+                        <Text style={styles.earningAmt}>₹{payout}</Text>
+                    </View>
+                </View>
+
+                <View style={styles.metaRow}>
+                    <View style={styles.metaChip}>
+                        <Text style={styles.metaChipText}>{getOrderTypeLabel(item)}</Text>
+                    </View>
+                    <View style={styles.metaChip}>
+                        <Text style={styles.metaChipText}>{route.pickupDistanceKm != null ? `${route.pickupDistanceKm} km pickup` : `${dist} km pickup`}</Text>
+                    </View>
+                    <View style={styles.metaChip}>
+                        <Text style={styles.metaChipText}>{route.estimatedMinutes ? `ETA ${route.estimatedMinutes}m` : 'Fast lane'}</Text>
                     </View>
                 </View>
 
@@ -333,6 +347,14 @@ const styles = StyleSheet.create({
         marginLeft: 5, paddingVertical: 5,
     },
     dash: { width: 2, height: 4, backgroundColor: '#e2e8f0', borderRadius: 1 },
+    metaRow: { flexDirection: 'row', gap: 8, paddingHorizontal: 18, paddingBottom: 12, flexWrap: 'wrap' },
+    metaChip: {
+        backgroundColor: '#f8fafc',
+        paddingHorizontal: 10,
+        paddingVertical: 6,
+        borderRadius: 14,
+    },
+    metaChipText: { fontSize: 11, fontWeight: '800', color: '#475569' },
 
     /* Footer */
     cardFooter: {

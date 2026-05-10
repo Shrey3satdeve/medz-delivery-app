@@ -1,7 +1,9 @@
 import database from '@react-native-firebase/database';
+import auth from '@react-native-firebase/auth';
 import * as Location from 'expo-location';
 import * as TaskManager from 'expo-task-manager';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { syncPartnerDutyState } from './PartnerService';
 
 const BACKGROUND_TRACKING_TASK = 'BACKGROUND_DRIVER_TRACKING';
 
@@ -76,6 +78,18 @@ const updateRTDB = async (orderId: string, coords: any) => {
             timestamp: now,
         });
 
+        const riderId = auth().currentUser?.uid;
+        if (riderId) {
+            await syncPartnerDutyState(riderId, {
+                dutyMode: 'delivery',
+                currentLocation: {
+                    latitude: Number(coords.latitude),
+                    longitude: Number(coords.longitude),
+                },
+                lastSeen: now,
+            });
+        }
+
         lastUpdateTime = now;
     } catch (err) {
         console.error('RTDB Update Error:', err);
@@ -113,6 +127,14 @@ export const startTracking = async (orderId: string) => {
         showsBackgroundLocationIndicator: true,
         pausesUpdatesAutomatically: false,
     });
+
+    const riderId = auth().currentUser?.uid;
+    if (riderId) {
+        await syncPartnerDutyState(riderId, {
+            dutyMode: 'delivery',
+            isOnline: true,
+        });
+    }
 };
 
 export const stopTracking = async () => {
@@ -129,5 +151,12 @@ export const stopTracking = async () => {
     await AsyncStorage.removeItem('current_tracking_order_id');
     currentOrderId = null;
     lastUpdateTime = 0;
+
+    const riderId = auth().currentUser?.uid;
+    if (riderId) {
+        await syncPartnerDutyState(riderId, {
+            dutyMode: 'available',
+        });
+    }
     console.log('[TrackingService] Stopped tracking');
 };

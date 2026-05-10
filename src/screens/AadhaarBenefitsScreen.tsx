@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Image, Dimensions, ScrollView } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, Image, Dimensions, ScrollView, Alert } from 'react-native';
 import { theme } from '../theme';
 import { useNavigation } from '@react-navigation/native';
 import { useLanguage } from '../services/LanguageContext';
@@ -25,7 +25,18 @@ export const AadhaarBenefitsScreen = () => {
             </View>
 
             <ScrollView style={styles.content} showsVerticalScrollIndicator={false}>
-                <View style={styles.videoCard}>
+                <TouchableOpacity
+                    style={styles.videoCard}
+                    activeOpacity={0.86}
+                    onPress={() => Alert.alert(
+                        'Aadhaar verification',
+                        'Verify Aadhaar through the secure KYC flow. DigiLocker opens when provider credentials are configured.',
+                        [
+                            { text: 'Later', style: 'cancel' },
+                            { text: 'Start KYC', onPress: () => navigation.navigate('KYCVerification') },
+                        ]
+                    )}
+                >
                     <View style={styles.videoThumbnail}>
                         <View style={styles.playBadge}>
                             <Play size={20} color="#000" fill="#000" />
@@ -44,7 +55,7 @@ export const AadhaarBenefitsScreen = () => {
                             </View>
                         </View>
                     </View>
-                </View>
+                </TouchableOpacity>
 
                 <View style={styles.divider}>
                     <View style={styles.dividerLine} />

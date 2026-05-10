@@ -79,7 +79,7 @@ const useAuthGate = () => {
                     console.log('[AuthGate] Partner status:', d.status);
                     if (d.status === 'approved') {
                         target = 'Main';
-                    } else if (d.status === 'pending' || d.status === 'under_review') {
+                    } else if (d.status === 'pending' || d.status === 'under_review' || d.status === 'pending_review') {
                         target = 'WaitingApproval';
                     } else if (d.status === 'rejected') {
                         target = 'Registration';
