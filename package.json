@@ -4,6 +4,7 @@
   "main": "index.ts",
   "scripts": {
     "test": "jest --ci",
+    "type-check": "tsc --noEmit",
     "start": "expo start",
     "android": "expo run:android",
     "ios": "expo run:ios",

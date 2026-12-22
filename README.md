@@ -33,10 +33,11 @@ __tests__/         Unit tests for order and wallet logic
 
 ```bash
 npm ci
+npm run type-check
 npm test
 ```
 
-The tests cover distance calculation, order filtering, partner approval routing, status timestamps and wallet transactions.
+The tests cover distance calculation, order filtering, partner approval routing, status timestamps, wallet transactions and backend calls.
 
 ## Run locally
 
@@ -49,4 +50,4 @@ npm install
 npx expo run:android
 ```
 
-> **Known issue:** `src/services/ProductionApi.ts`, which calls the backend, is not in this repository yet. The app will not build until it is added. The tests run without it.
+The backend functions this app calls are in [medz-user-app](https://github.com/Shrey3satdeve/medz-user-app), under `functions/`. Deploy them to your Firebase project first.
