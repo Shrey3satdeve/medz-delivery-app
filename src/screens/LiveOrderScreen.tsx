@@ -177,6 +177,7 @@ export const LiveOrderScreen = () => {
                 setFlowMode('deliver');
             } else {
                 await updateOrderStatus(order.id, 'delivered', (order as any).userId, {
+                    deliveryOtp: deliveryOtp || null,
                     cashCollected,
                     deliveryNotes,
                     issueReport,
@@ -205,6 +206,7 @@ export const LiveOrderScreen = () => {
                     onPress: async () => {
                         try {
                             await updateOrderStatus(order.id, 'cancelled', (order as any).userId, {
+                                reason: 'Customer unavailable',
                                 issueReport: 'Customer unavailable',
                                 deliveryNotes,
                             });
