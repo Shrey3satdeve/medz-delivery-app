@@ -2,7 +2,7 @@
 
 The delivery partner app for Medz, a healthcare platform for ordering medicines and booking lab tests. Partners use it to accept orders, share their live location and track earnings.
 
-Customer app: [medz-user-app](https://github.com/Shrey3satdeve/medz-user-app)
+Customer app: `medz-user-app`
 
 ## Features
 
@@ -50,4 +50,4 @@ npm install
 npx expo run:android
 ```
 
-The backend functions this app calls are in [medz-user-app](https://github.com/Shrey3satdeve/medz-user-app), under `functions/`. Deploy them to your Firebase project first.
+The backend functions this app calls are in `medz-user-app`, under `functions/`. Deploy them to your Firebase project first.
